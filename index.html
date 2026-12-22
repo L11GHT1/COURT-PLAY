@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>COURT PLAY — простая тактическая доска</title>
+<style>
+:root{--bg:#eef2f4;--panel:#fff;--ink:#17232c;--muted:#60717c;--line:#d5dfe4;--blue:#1769aa;--red:#c74343;--green:#087f67;--orange:#f29a32}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%}
+header{background:#14232e;color:white;padding:15px 20px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:21px;font-weight:900;letter-spacing:1px}.logo span{color:#69d9b8}.tag{font-size:13px;color:#c3d0d7}
+main{max-width:1250px;margin:18px auto;padding:0 14px;display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:15px}
+.board,.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:0 2px 8px #12212b0a}
+.board{padding:12px;min-width:0}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+button{border:1px solid #bdcbd2;background:#f7f9fa;color:var(--ink);border-radius:8px;padding:11px 13px;font-size:15px;font-weight:700;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:var(--green)}button.active{background:#e2f5ef;border:2px solid var(--green);color:#075b4b;padding:10px 12px}
+button.primary{background:var(--green);border-color:var(--green);color:white}button:disabled{opacity:.5;cursor:not-allowed}
+.spacer{flex:1}.courtbox{background:#f5e5d2;border-radius:9px;overflow:hidden;display:flex;justify-content:center}
+svg{display:block;width:min(100%,700px);height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.court{fill:#d69a67}.courtline{fill:none;stroke:#fff8ee;stroke-width:3}.key{fill:#e9b88c;stroke:#fff8ee;stroke-width:3}
+.player{cursor:grab}.player:active{cursor:grabbing}.player circle{stroke:white;stroke-width:3}.player text{fill:white;font:bold 17px Arial;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.route{fill:none;stroke:var(--blue);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.pass{fill:none;stroke:var(--orange);stroke-width:4;stroke-dasharray:10 8;stroke-linecap:round}.dribble{fill:none;stroke:#b98219;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.shot{fill:none;stroke:#e0a500;stroke-width:4;stroke-dasharray:2 8;stroke-linecap:round}.screenline{fill:none;stroke:#079b78;stroke-width:4;stroke-linecap:round}
+.ball{fill:var(--orange);stroke:#fff;stroke-width:2}.seam{fill:none;stroke:#8b4b19;stroke-width:1.5}
+.side{display:flex;flex-direction:column;gap:12px}.panel{padding:15px}.panel h2{font-size:17px;margin:0 0 11px}.panel p{font-size:13px;color:var(--muted);margin:7px 0}
+.players{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.playerbtn{padding:9px 2px;font-size:14px}.playerbtn.blue{color:var(--blue)}.playerbtn.red{color:var(--red)}.playerbtn.selected{outline:3px solid #9adbc9;background:#e7f6f1}
+.status{font-size:13px;color:var(--green);min-height:20px;margin-top:10px}.row{display:flex;gap:8px}.row button{flex:1}.range{width:100%;accent-color:var(--green);height:28px}.labels{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.tip{background:#f3f7f8;border-radius:8px;padding:10px;font-size:13px;color:#40535e}
+.action-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.action-buttons button{width:100%;min-width:0;padding:10px 7px;overflow-wrap:anywhere}#saveImage{grid-column:1/-1}
+.line-legend{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.legend-item{display:flex;align-items:center;gap:7px;min-width:125px;font-size:13px;color:#40535e}.legend-item svg{width:62px;height:20px;flex:none}
+@media(max-width:850px){main{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){
+ main{padding:0 max(8px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-right));margin:8px auto;gap:10px}
+ .side{grid-template-columns:1fr;gap:10px}
+ .board,.panel{padding:10px;border-radius:11px}
+ header{padding:11px max(12px,env(safe-area-inset-right)) 11px max(12px,env(safe-area-inset-left))}
+ .logo{font-size:18px}
+ .tag{display:none}
+ .toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
+ .spacer{display:none}
+ .toolbar button{width:100%;min-height:44px;padding:9px 8px;font-size:13px;text-align:center}
+ .courtbox{max-height:66svh}
+ svg{width:auto;height:100%;max-width:100%;max-height:66svh}
+ .line-legend{gap:6px 10px;padding:8px}
+ .legend-item{min-width:calc(50% - 6px);font-size:12px;gap:5px}
+ .legend-item svg{width:44px;height:16px}
+ .row{flex-wrap:wrap;gap:6px}
+ .row button{min-height:44px;padding:9px 8px;font-size:13px}
+ .players{gap:5px}
+ .playerbtn{min-height:42px;padding:8px 2px;font-size:12px}
+ .action-buttons button{min-height:44px;font-size:13px}
+ button.active{padding:8px 7px}
+ #comboName{font-size:16px;min-height:44px}
+}
+</style>
+</head>
+<body>
+<header><div class="logo">COURT <span>PLAY</span></div><div class="tag">Простая тактическая доска тренера</div></header>
+<main>
+<section class="board">
+ <div class="toolbar">
+  <button id="move" class="active">↖ Передвинуть</button>
+  <button id="draw">✎ Нарисовать движение</button>
+  <button id="pass">⇢ Передача мяча</button><button id="dribble">〰 Ведение</button><button id="shot">◌ Бросок</button><button id="screen">⊣ Заслон</button>
+  <span class="spacer"></span><button id="undo">↶ Отменить действие</button><button id="remove">Убрать игрока</button><button id="clear">Очистить этап</button>
+ </div>
+ <div class="courtbox">
+ <svg id="court" viewBox="0 0 600 700" aria-label="Баскетбольная площадка">
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="none" stroke="#1769aa" stroke-width="1.5"/></marker></defs>
+  <rect x="7" y="7" width="586" height="686" rx="3" class="court"/><rect x="7" y="7" width="586" height="686" class="courtline"/>
+  <rect x="185" y="7" width="230" height="190" class="key"/><path d="M185 197 A115 115 0 0 0 415 197" class="courtline"/>
+  <path d="M115 7 A185 185 0 0 0 485 7" class="courtline"/><path d="M240 38H360M240 38V49M360 38V49" class="courtline"/>
+  <circle cx="300" cy="68" r="13" fill="none" stroke="#fff8ee" stroke-width="3"/><path d="M265 82Q300 98 335 82" class="courtline"/>
+  <g id="routeLayer"></g><g id="passLayer"></g><g id="playerLayer"></g><g id="ballLayer"></g><g id="preview"></g>
+ </svg></div>
+ <div id="lineLegend" class="tip line-legend" aria-label="Обозначения линий">
+  <div class="legend-item"><svg viewBox="0 0 62 20" aria-hidden="true"><path d="M3 10H54M47 4L55 10L47 16" fill="none" stroke="#1769aa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Движение</b></span></div>
+  <div class="legend-item"><svg viewBox="0 0 62 20" aria-hidden="true"><path d="M3 10H59" fill="none" stroke="#f29a32" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round"/></svg><span><b>Передача</b></span></div>
+  <div class="legend-item"><svg viewBox="0 0 62 20" aria-hidden="true"><path d="M3 10Q8 1 13 10T23 10T33 10T43 10T53 10T59 10" fill="none" stroke="#b98219" stroke-width="3" stroke-linecap="round"/></svg><span><b>Ведение</b></span></div>
+  <div class="legend-item"><svg viewBox="0 0 62 20" aria-hidden="true"><path d="M3 16Q29 -2 57 8" fill="none" stroke="#e0a500" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/><circle cx="58" cy="8" r="3" fill="none" stroke="#e0a500" stroke-width="2"/></svg><span><b>Бросок</b></span></div>
+  <div class="legend-item"><svg viewBox="0 0 62 20" aria-hidden="true"><path d="M3 10H59M32 2V18" fill="none" stroke="#079b78" stroke-width="3" stroke-linecap="round"/></svg><span><b>Заслон</b></span></div>
+ </div>
+ <div class="row" style="margin-top:10px"><button id="prevStage">← Предыдущий этап</button><button id="addStage" class="primary">＋ Новый этап</button><button id="nextStage">Следующий этап →</button></div><div class="status" id="stageLabel">Этап 1 из 1</div><div class="status" id="status">Нажмите на игрока, чтобы выбрать его.</div>
+</section>
+<aside class="side">
+ <section class="panel">
+  <h2>1. Выберите игрока</h2>
+  <p>Синие кружки — ваша команда. Красные — защитники. Выберите номер, чтобы убрать или вернуть игрока.</p>
+  <div class="players" id="attack"></div>
+  <div style="height:8px"></div><div class="players" id="defense"></div>
+  <div class="row" style="margin-top:12px"><button id="giveBall">🏀 Мяч у выбранного</button></div>
+  <p id="owner">Сейчас мяч у игрока №1.</p>
+ </section>
+ <section class="panel">
+  <h2>2. Посмотрите результат</h2>
+  <div class="row"><button id="play" class="primary">▶ Смотреть</button></div>
+  <div class="action-buttons"><button id="restart">↺ С начала</button><button id="export">Сохранить видео</button><button id="saveImage">Сохранить изображение</button></div>
+  <p id="exportStatus" aria-live="polite">Видео сохранится на устройство. При просмотре этапы запускаются автоматически один за другим.</p>
+  <div class="labels"><span>Начало</span><span id="percent">0%</span><span>Конец</span></div>
+  <input id="seek" class="range" type="range" min="0" max="1000" value="0">
+ </section>
+ <section class="panel">
+  <h2>3. Моя библиотека</h2>
+  <p>Сохраните готовую комбинацию, чтобы открыть её позже.</p>
+  <input id="comboName" type="text" maxlength="40" placeholder="Название комбинации" style="width:100%;padding:11px;border:1px solid #bdcbd2;border-radius:8px;margin-bottom:8px">
+  <button id="saveCombo" class="primary" style="width:100%">Сохранить комбинацию</button>
+  <div id="library" style="display:grid;gap:7px;margin-top:10px"></div>
+  <p id="libraryStatus" aria-live="polite"></p>
+ </section>
+</aside>
+</main>
+<script>
+(()=>{
+'use strict';
+const svg=document.getElementById('court'),NS='http://www.w3.org/2000/svg';
+const starts=[{x:300,y:280},{x:170,y:390},{x:430,y:390},{x:220,y:545},{x:380,y:545},{x:300,y:170},{x:150,y:250},{x:450,y:250},{x:180,y:500},{x:420,y:500}];
+let players=starts.map(p=>({...p})),routes=Array.from({length:10},()=>[]),moveLines=[],passes=[],dribbles=[],shots=[],screens=[],active=Array(10).fill(true),selected=0,owner=0,mode='move',drag=null,progress=0,playing=false,raf=0,last=0;
+let stages=[],stageIndex=0,undoStack=[];
+const clone=data=>JSON.parse(JSON.stringify(data));
+function makeStageSnapshot(){return clone({players,routes,moveLines,passes,dribbles,shots,screens,active,owner,selected})}
+function copyState(){return clone({players,routes,moveLines,passes,dribbles,shots,screens,active,selected,owner,progress,stageIndex,stages})}
+function saveUndo(){undoStack.push(copyState());if(undoStack.length>40)undoStack.shift();$('undo').disabled=false}
+function restoreState(s){players=clone(s.players);routes=clone(s.routes);moveLines=clone(s.moveLines||[]);passes=clone(s.passes||[]);dribbles=clone(s.dribbles||[]);shots=clone(s.shots||[]);screens=clone(s.screens||[]);active=clone(s.active||Array(10).fill(true));selected=s.selected??0;owner=s.owner??0;progress=s.progress||0;stageIndex=s.stageIndex||0;stages=clone(s.stages||[]);pause();ui();render();updateStageLabel()}
+function storeStage(){if(!Array.isArray(stages))stages=[];stages[stageIndex]=makeStageSnapshot()}
+function applyStage(s){const data=clone(s);players=data.players;routes=data.routes||Array.from({length:10},()=>[]);moveLines=data.moveLines||[];if(!data.moveLines){routes.forEach((r,i)=>{if(i<5&&r?.length)moveLines.push({from:i,points:[{...players[i]},...r]})})}passes=data.passes||[];dribbles=data.dribbles||[];shots=data.shots||[];screens=data.screens||[];active=data.active||Array(10).fill(true);owner=data.owner??0;selected=data.selected??0;progress=0}
+function loadStage(i){if(i<0||i>=stages.length)return;storeStage();stageIndex=i;applyStage(stages[i]);pause();ui();render();updateStageLabel();$('status').textContent='Открыт этап '+(i+1)+'.'}
+function updateStageLabel(){$('stageLabel').textContent='Этап '+(stageIndex+1)+' из '+stages.length;$('prevStage').disabled=stageIndex===0;$('nextStage').disabled=stageIndex>=stages.length-1}
+function finalPositions(){return players.map((p,i)=>{if(i>=5||!active[i])return {...p};const dr=dribbles.find(d=>d.from===i);if(dr?.points?.length>1)return {...dr.points[dr.points.length-1]};const sc=screens.find(s=>s.from===i);if(sc){const pts=sc.absolute&&sc.points?.length>1?sc.points:[players[sc.from],players[sc.to]];if(pts[0]&&pts[1]){const g=screenGeom(pts);return {x:g.ex,y:g.ey}}}if(routes[i].length)return {...routes[i][routes[i].length-1]};return {...p}})}
+const $=id=>document.getElementById(id);
+function el(tag,attrs,parent){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent.appendChild(n);return n}
+function clamp(p){return{x:Math.max(14,Math.min(586,p.x)),y:Math.max(14,Math.min(686,p.y))}}
+function point(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+function curve(a){if(a.length<2)return '';let d=`M${a[0].x} ${a[0].y}`;for(let i=1;i<a.length-1;i++){const m={x:(a[i].x+a[i+1].x)/2,y:(a[i].y+a[i+1].y)/2};d+=` Q${a[i].x} ${a[i].y} ${m.x} ${m.y}`}const q=a[a.length-2],p=a[a.length-1];return d+` Q${q.x} ${q.y} ${p.x} ${p.y}`}
+function atPoly(a,t){if(!a||a.length===0)return {x:0,y:0};if(a.length===1)return a[0];let lens=[0],total=0;for(let j=1;j<a.length;j++){total+=Math.hypot(a[j].x-a[j-1].x,a[j].y-a[j-1].y);lens.push(total)}if(!total)return a[0];const dist=Math.max(0,Math.min(1,t))*total;let j=1;while(j<lens.length-1&&lens[j]<dist)j++;const u=(dist-lens[j-1])/(lens[j]-lens[j-1]||1);return{x:a[j-1].x+(a[j].x-a[j-1].x)*u,y:a[j-1].y+(a[j].y-a[j-1].y)*u}}
+function atRoute(i,t){const a=[players[i],...routes[i]];return atPoly(a,t)}
+function hasWait(st){return !!(st&&(st.dribbles?.length||st.screens?.length))}
+function getPhases(st,t){
+ if(hasWait(st)){
+  return {lineT:Math.min(1,t/0.5),moveT:Math.max(0,Math.min(1,(t-0.5)/0.5))};
+ }
+ return {lineT:t,moveT:t};
+}
+function positionsFor(st,t){
+ const {moveT}=getPhases(st,t);
+ return st.players.map((p,i)=>{
+  if(i>=5||!(st.active||[])[i])return p;
+  const dr=(st.dribbles||[]).find(d=>d.from===i);
+  if(dr?.points?.length>1)return atPoly(dr.points,moveT);
+  const sc=(st.screens||[]).find(s=>s.from===i);
+  if(sc){
+   const pts=sc.absolute&&sc.points?.length>1?sc.points:[st.players[sc.from],st.players[sc.to]];
+   if(pts[0]&&pts[1]){const g=screenGeom(pts);return atPoly([g.a,{x:g.ex,y:g.ey}],moveT)}
+  }
+  const r=(st.routes||[])[i]||[];
+  if(r.length)return atPoly([p,...r],moveT);
+  return p;
+ });
+}
+function positions(t){return positionsFor({players,routes,dribbles,screens,active},t)}
+function ballPositionFor(st,t,pos){
+ const {lineT,moveT}=getPhases(st,t);
+ const shList=st.shots||[];
+ if(shList.length){
+  const sh=shList[shList.length-1];
+  const pts=sh.absolute&&sh.points?.length>1?sh.points:[st.players[sh.from],{x:300,y:68}];
+  return atPoly(pts,t);
+ }
+ const psList=st.passes||[];
+ if(psList.length){
+  const pointFor=(p,side)=>p.absolute&&p.points?.length>1?p.points[side==='from'?0:1]:pos[p[side]];
+  let act=psList.findIndex((_,i)=>lineT<(i+1)/psList.length);
+  if(act<0){const lastPass=psList[psList.length-1];return pointFor(lastPass,'to')}
+  const p=psList[act],start=act/psList.length,end=(act+1)/psList.length,u=Math.max(0,Math.min(1,(lineT-start)/(end-start)));
+  const a=pointFor(p,'from'),b=pointFor(p,'to');
+  return{x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u};
+ }
+ return pos[st.owner??0];
+}
+function ballPosition(t,pos){return ballPositionFor({players,routes,passes,dribbles,shots,screens,active,owner},t,pos)}
+function wavyPath(points){
+ if(points.length<2)return '';
+ const lens=[0];let total=0;
+ for(let i=1;i<points.length;i++){total+=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);lens.push(total)}
+ if(!total)return '';
+ const wavelength=24,amp=5.5,step=2,pts=[];
+ let seg=1;
+ for(let d=0;d<=total;d+=step){
+  while(seg<lens.length-1&&lens[seg]<d)seg++;
+  const segLen=lens[seg]-lens[seg-1]||1,u=(d-lens[seg-1])/segLen;
+  const A=points[seg-1],B=points[seg],dx=B.x-A.x,dy=B.y-A.y,nx=-dy/segLen,ny=dx/segLen;
+  const off=Math.sin((d/wavelength)*Math.PI*2)*amp;
+  pts.push({x:A.x+dx*u+nx*off,y:A.y+dy*u+ny*off});
+ }
+ return 'M'+pts.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' L');
+}
+function screenGeom(pts){
+ const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
+ const ux=dx/len,uy=dy/len,nx=-uy,ny=ux;
+ const stop=Math.max(0,len-24);
+ const ex=a.x+ux*stop,ey=a.y+uy*stop;
+ const half=12;
+ return {a,b,ex,ey,w1x:ex+nx*half,w1y:ey+ny*half,w2x:ex-nx*half,w2y:ey-ny*half};
+}
+let maskCounter=0;
+function drawSavedLines(st,layer,t=1){
+ const archived=st.moveLines||[],archivedPlayers=new Set();
+ const animatedPath=(attrs,drawProgress,isArrow=false,isDashed=false)=>{
+  const p=Math.max(0,Math.min(1,drawProgress));
+  if(p<=0)return null;
+  if(isDashed&&p<1){
+   const path=el('path',attrs,layer);
+   const length=path.getTotalLength();
+   const maskId='reveal-mask-'+(++maskCounter);
+   const mask=el('mask',{id:maskId},layer);
+   el('path',{d:attrs.d,fill:'none',stroke:'#fff','stroke-width':10,'stroke-linecap':'round','stroke-dasharray':`${length} ${length}`,'stroke-dashoffset':String(length*(1-p))},mask);
+   path.setAttribute('mask',`url(#${maskId})`);
+   return path;
+  }
+  const path=el('path',attrs,layer);
+  const length=path.getTotalLength();
+  if(p<1){
+   path.style.strokeDasharray=`${length} ${length}`;
+   path.style.strokeDashoffset=String(length*(1-p));
+  }
+  if(isArrow&&length>0){
+   const tipLen=Math.max(0.01,length*p);
+   const tip=path.getPointAtLength(tipLen);
+   const prev=path.getPointAtLength(Math.max(0,tipLen-2));
+   const angle=Math.atan2(tip.y-prev.y,tip.x-prev.x)*180/Math.PI;
+   el('path',{d:'M-9 -6L0 0L-9 6',fill:'none',stroke:'#1769aa','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round',transform:`translate(${tip.x.toFixed(1)} ${tip.y.toFixed(1)}) rotate(${angle.toFixed(1)})`},layer);
+  }
+  return path;
+ };
+ archived.forEach(line=>{if(line.points?.length>1){archivedPlayers.add(line.from);animatedPath({d:curve(line.points),class:'route'},t,true)}});
+ (st.routes||[]).forEach((r,i)=>{if(i<5&&!archivedPlayers.has(i)&&r?.length)animatedPath({d:curve([st.players[i],...r]),class:'route'},t,true)});
+ (st.passes||[]).forEach(p=>{const pts=p.absolute&&p.points?.length>1?p.points:[st.players[p.from],st.players[p.to]];if(pts[0]&&pts[1])animatedPath({d:`M${pts[0].x} ${pts[0].y} L${pts[1].x} ${pts[1].y}`,class:'pass'},t,false,true)});
+ (st.dribbles||[]).forEach(d=>{const pts=d.absolute?d.points:[st.players[d.from],...d.points];animatedPath({d:wavyPath(pts),class:'dribble'},t)});
+ (st.shots||[]).forEach(d=>{const pts=d.absolute&&d.points?.length>1?d.points:[st.players[d.from],{x:300,y:68}];animatedPath({d:`M${pts[0].x} ${pts[0].y} L${pts[pts.length-1].x} ${pts[pts.length-1].y}`,class:'shot'},t,false,true)});
+ (st.screens||[]).forEach(d=>{
+  const pts=d.absolute&&d.points?.length>1?d.points:[st.players[d.from],st.players[d.to]];
+  if(pts[0]&&pts[1]){
+   const g=screenGeom(pts);
+   animatedPath({d:`M${g.a.x} ${g.a.y} L${g.ex.toFixed(1)} ${g.ey.toFixed(1)}`,class:'screenline'},t);
+   if(t>=0.98)el('path',{d:`M${g.w1x.toFixed(1)} ${g.w1y.toFixed(1)} L${g.w2x.toFixed(1)} ${g.w2y.toFixed(1)}`,class:'screenline'},layer);
+  }
+ });
+}
+function render(){const pos=positions(progress);$('routeLayer').innerHTML='';$('passLayer').innerHTML='';$('playerLayer').innerHTML='';$('ballLayer').innerHTML='';
+ maskCounter=0;
+ if(playing){
+  stages.forEach((st,i)=>{if(i<stageIndex)drawSavedLines(st,$('routeLayer'),1)});
+  const live={players,routes,moveLines,passes,dribbles,shots,screens,active};
+  const {lineT}=getPhases(live,progress);
+  drawSavedLines(live,$('routeLayer'),lineT);
+ }else{
+  stages.forEach((st,i)=>{if(i!==stageIndex)drawSavedLines(st,$('routeLayer'),1)});
+  const live={players,routes,moveLines,passes,dribbles,shots,screens,active};drawSavedLines(live,$('routeLayer'),1);
+ }
+ pos.forEach((p,i)=>{if(!active[i])return;const g=el('g',{class:'player','data-player':i,transform:`translate(${p.x} ${p.y})`},$('playerLayer'));el('circle',{r:18,fill:i<5?'#1769aa':'#c74343'},g);const t=el('text',{y:1},g);t.textContent=String(i%5+1);if(i===selected)el('circle',{r:22,fill:'none',stroke:'#087f67','stroke-width':3},g)});
+ const b=ballPosition(progress,pos),g=el('g',{transform:`translate(${b.x} ${b.y})`},$('ballLayer'));el('circle',{r:9,class:'ball'},g);el('path',{d:'M-8 -3Q0 0 8 3M-3 -8Q0 0 3 8',class:'seam'},g);
+ $('percent').textContent=Math.round(progress*100)+'%';$('seek').value=Math.round(progress*1000);
+}
+function ui(){for(const [id,first] of [['attack',0],['defense',5]]){const box=$(id);box.innerHTML='';for(let j=0;j<5;j++){const i=first+j,b=document.createElement('button');b.className='playerbtn '+(i<5?'blue':'red')+(i===selected?' selected':'');b.textContent=(active[i]?'№':'(нет) ')+(j+1);b.disabled=false;b.onclick=()=>select(i);box.appendChild(b)}}$('owner').textContent='Сейчас мяч у игрока №'+(owner+1)+'.'}
+function select(i){selected=i;ui();if(i>=5&&mode==='draw')setMode('move');render();$('status').textContent=(i<5?'Выбран атакующий игрок №':'Выбран защитник №')+(i%5+1)+'.'}
+function setMode(m){mode=m;['move','draw','pass','dribble','shot','screen'].forEach(id=>$(id).classList.toggle('active',id===m));$('status').textContent=m==='move'?'Нажмите на игрока и перетащите его в нужное место.':m==='draw'?'Проведите линию движения от синего игрока.':m==='pass'?'Проведите пунктир от мяча к партнёру.':m==='dribble'?'Проведите волнистую линию ведения от игрока с мячом.':m==='shot'?'Нарисуйте линию броска от игрока с мячом к кольцу.':'Нарисуйте линию заслона от игрока без мяча к защитнику.'}
+['move','draw','pass','dribble','shot','screen'].forEach(id=>$(id).onclick=()=>setMode(id));
+svg.addEventListener('pointerdown',e=>{if(playing)return;const p=clamp(point(e)),target=e.target.closest('[data-player]'),idx=target?Number(target.dataset.player):-1;
+ if(mode==='move'){if(idx<0||!active[idx])return;saveUndo();select(idx);drag={kind:'move',id:idx};svg.setPointerCapture(e.pointerId);return}
+ if(['draw','dribble','shot','screen'].includes(mode)){if(idx>=0&&!active[idx])return;if(mode==='screen'){if(idx>=5){select(idx);$('status').textContent='Начните заслон рядом с синим игроком без мяча.';return}if(idx>=0)select(idx);if(selected>=5||!active[selected]||selected===owner)return;saveUndo();drag={kind:'screen',id:selected,points:[{...players[selected]},p]};svg.setPointerCapture(e.pointerId);return}if(mode==='shot'||mode==='dribble'){if(idx>=0)select(idx);if(selected>=5||!active[selected])return;if(mode==='shot'&&selected!==owner){$('status').textContent='Бросок начинается у игрока с мячом.';return}if(mode==='dribble'&&selected!==owner){$('status').textContent='Ведение начинается у игрока с мячом.';return}}else{if(idx>=5){select(idx);$('status').textContent='Защитников можно только передвигать. Выберите синего игрока.';return}if(idx>=0)select(idx);if(selected>=5||!active[selected])return}saveUndo();const start=players[selected];drag={kind:mode,id:selected,points:[{...start},p]};svg.setPointerCapture(e.pointerId);return}
+ if(mode==='pass'){if(!active[owner]){$('status').textContent='Сначала назначьте мяч активному синему игроку.';return}const start=players[owner];if(Math.hypot(p.x-start.x,p.y-start.y)>32){$('status').textContent='Начните линию рядом с мячом у игрока №'+(owner+1)+'.';return}saveUndo();drag={kind:'pass',id:owner,points:[start,p]};svg.setPointerCapture(e.pointerId)}
+});
+svg.addEventListener('pointermove',e=>{if(!drag)return;const p=clamp(point(e));if(drag.kind==='move'){players[drag.id]=p;render();return}if(drag.kind==='shot'){const s=drag.points[0];drag.points=[s,p];$('preview').innerHTML='';el('path',{d:`M${s.x} ${s.y} L${p.x} ${p.y}`,class:'shot'},$('preview'));return}const a=drag.points;if(Math.hypot(p.x-a[a.length-1].x,p.y-a[a.length-1].y)>4)a.push(p);$('preview').innerHTML='';el('path',{d:curve(a),class:drag.kind==='pass'?'pass':drag.kind==='dribble'?'dribble':drag.kind==='screen'?'screenline':'route'},$('preview'))});
+function clearPlayerActionLines(playerId){
+ routes[playerId]=[];
+ moveLines=moveLines.filter(line=>line.from!==playerId);
+ passes=passes.filter(line=>line.from!==playerId&&line.to!==playerId);
+ dribbles=dribbles.filter(line=>line.from!==playerId);
+ shots=shots.filter(line=>line.from!==playerId);
+ screens=screens.filter(line=>line.from!==playerId&&line.to!==playerId);
+}
+function finish(){if(!drag)return;const d=drag;drag=null;$('preview').innerHTML='';if(d.kind==='draw'&&d.points.length>1){clearPlayerActionLines(d.id);routes[d.id]=d.points.slice(1);moveLines.push({from:d.id,points:[{...players[d.id]},...d.points.slice(1)]})}if(d.kind==='dribble'&&d.points.length>1){clearPlayerActionLines(d.id);dribbles.push({from:d.id,points:[{...players[d.id]},...d.points.slice(1)],absolute:true});}if(d.kind==='shot'&&d.points.length>1){clearPlayerActionLines(d.id);shots.push({from:d.id,points:[{...players[d.id]},{x:300,y:68}],absolute:true});}if(d.kind==='screen'){let near=-1,nd=Infinity;for(let i=5;i<10;i++){if(!active[i])continue;const z=Math.hypot(players[i].x-d.points[d.points.length-1].x,players[i].y-d.points[d.points.length-1].y);if(z<nd){nd=z;near=i}}if(near>=0&&nd<65){clearPlayerActionLines(d.id);screens.push({from:d.id,to:near,points:[{...players[d.id]},{...players[near]}],absolute:true});}else $('status').textContent='Подведите конец линии заслона к защитнику.'}if(d.kind==='pass'){const end=d.points[d.points.length-1];let nearest=-1,dist=Infinity;for(let i=0;i<5;i++){if(i===owner||!active[i])continue;const q=Math.hypot(players[i].x-end.x,players[i].y-end.y);if(q<dist){dist=q;nearest=i}}if(nearest>=0&&dist<55){clearPlayerActionLines(owner);passes.push({from:owner,to:nearest,points:[{...players[owner]},{...players[nearest]}],absolute:true});owner=nearest;$('status').textContent='Передача добавлена. Теперь мяч у игрока №'+(owner+1)+'.'}else $('status').textContent='Конец передачи должен находиться рядом с другим синим игроком.'}storeStage();ui();render()}
+svg.addEventListener('pointerup',finish);
+svg.addEventListener('pointercancel',()=>{if(drag&&drag.kind==='move'){storeStage();render()}drag=null;$('preview').innerHTML='';});
+$('giveBall').onclick=()=>{if(selected>=5||!active[selected]){$('status').textContent='Мяч можно назначить только синему игроку.';return}saveUndo();owner=selected;storeStage();ui();render();$('status').textContent='Мяч теперь у игрока №'+(owner+1)+'.'};
+$('remove').onclick=()=>{saveUndo();active[selected]=!active[selected];if(selected===owner&&!active[selected]){const next=active.slice(0,5).findIndex(Boolean);if(next>=0)owner=next;}storeStage();ui();render();$('status').textContent=active[selected]?'Игрок возвращён на площадку.':'Игрок убран с площадки.'};
+$('undo').onclick=()=>{if(!undoStack.length)return;const prev=undoStack.pop();restoreState(prev);$('undo').disabled=!undoStack.length;$('status').textContent='Последнее действие отменено.'};
+$('addStage').onclick=()=>{saveUndo();storeStage();const nextPlayers=finalPositions();const nextStage={players:clone(nextPlayers),routes:Array.from({length:10},()=>[]),moveLines:[],passes:[],dribbles:[],shots:[],screens:[],active:[...active],owner,selected};stages.splice(stageIndex+1,0,nextStage);stageIndex+=1;applyStage(nextStage);pause();ui();render();updateStageLabel();$('status').textContent='Создан этап '+(stageIndex+1)+'. Продолжайте комбинацию.'};
+$('prevStage').onclick=()=>loadStage(stageIndex-1);
+$('nextStage').onclick=()=>loadStage(stageIndex+1);
+$('clear').onclick=()=>{
+ saveUndo();
+ pause();
+ if(stages.length>1){
+  stages.splice(stageIndex,1);
+  if(stageIndex>=stages.length)stageIndex=stages.length-1;
+  applyStage(stages[stageIndex]);
+  ui();render();updateStageLabel();
+  $('status').textContent='Этап удалён. Открыт этап '+(stageIndex+1)+' из '+stages.length+'.';
+ }else{
+  routes=Array.from({length:10},()=>[]);moveLines=[];passes=[];dribbles=[];shots=[];screens=[];progress=0;
+  storeStage();render();updateStageLabel();
+  $('status').textContent='Все линии очищены. Игроки остались на местах.';
+ }
+};
+function pause(){playing=false;cancelAnimationFrame(raf);$('play').textContent='▶ Смотреть'}
+function hasStageAction(i){const st=stages[i];return !!(st&&((st.routes||[]).some(r=>r.length)||(st.moveLines||[]).length||(st.passes||[]).length||(st.dribbles||[]).length||(st.shots||[]).length||(st.screens||[]).length))}
+function beginStage(i){if(i<0||i>=stages.length){pause();return}stageIndex=i;applyStage(stages[i]);ui();render();updateStageLabel()}
+function tick(ts){if(!playing)return;if(!last)last=ts;const dt=Math.min((ts-last)/1000,.05);last=ts;progress+=dt;if(progress>=1){progress=1;render();if(stageIndex<stages.length-1){storeStage();const next=stageIndex+1;beginStage(next);last=ts;}else{pause();$('status').textContent='Комбинация завершена.';return}}else render();if(playing)raf=requestAnimationFrame(tick)}
+$('play').onclick=()=>{if(playing){pause();$('status').textContent='Просмотр приостановлен.';return}storeStage();if(!stages.some(hasStageAction)){if(!routes.some(r=>r.length)&&!passes.length&&!shots.length&&!dribbles.length&&!screens.length){$('status').textContent='Сначала нарисуйте движение или передачу.';return}}if(progress>=1)progress=0;playing=true;last=0;$('play').textContent='▶ Идёт';$('status').textContent='Комбинация проигрывается по этапам.';raf=requestAnimationFrame(tick)};
+$('restart').onclick=()=>{pause();beginStage(0);$('status').textContent='Комбинация готова к просмотру с первого этапа.'};
+
+$('seek').oninput=e=>{pause();progress=Number(e.target.value)/1000;render()};
+$('saveImage').onclick=()=>{storeStage();render();const clone=svg.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','1200');clone.setAttribute('height','1400');const style=document.createElementNS(NS,'style');style.textContent='.court{fill:#d69a67}.courtline{fill:none;stroke:#fff8ee;stroke-width:3}.key{fill:#e9b88c;stroke:#fff8ee;stroke-width:3}.route{fill:none;stroke:#1769aa;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.pass{fill:none;stroke:#f29a32;stroke-width:4;stroke-dasharray:10 8;stroke-linecap:round}.dribble{fill:none;stroke:#b98219;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.shot{fill:none;stroke:#e0a500;stroke-width:4;stroke-dasharray:2 8;stroke-linecap:round}.screenline{fill:none;stroke:#079b78;stroke-width:4;stroke-linecap:round}.player text{fill:white;font:bold 17px Arial;text-anchor:middle;dominant-baseline:central}.ball{fill:#f29a32;stroke:white;stroke-width:2}.seam{fill:none;stroke:#8b4b19;stroke-width:1.5}';clone.insertBefore(style,clone.firstChild);const blob=new Blob([new XMLSerializer().serializeToString(clone)],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),img=new Image();img.onload=()=>{const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=1400;canvas.getContext('2d').drawImage(img,0,0,1200,1400);URL.revokeObjectURL(url);canvas.toBlob(b=>{const png=URL.createObjectURL(b),a=document.createElement('a');a.href=png;a.download='court-play-all-stages.png';a.click();setTimeout(()=>URL.revokeObjectURL(png),1500);$('exportStatus').textContent='Изображение площадки со всеми этапами сохранено в PNG.'},'image/png')};img.onerror=()=>{$('exportStatus').textContent='Не удалось создать изображение в этом браузере.';URL.revokeObjectURL(url)};img.src=url};
+$('export').onclick=()=>{
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){$('exportStatus').textContent='Запись видео не поддерживается этим браузером.';return}
+ storeStage();
+ const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1050;const ctx=canvas.getContext('2d');
+ const isApple=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const candidates=isApple
+  ?['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=h264','video/mp4','video/webm;codecs=vp8','video/webm']
+  :['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=h264','video/mp4','video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm'];
+ const mime=candidates.find(t=>typeof MediaRecorder.isTypeSupported==='function'&&MediaRecorder.isTypeSupported(t))||'';
+ const stream=canvas.captureStream(30);let recorder;
+ try{recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream)}catch(err){try{recorder=new MediaRecorder(stream)}catch(err2){$('exportStatus').textContent='Не удалось начать запись в этом браузером.';return}}
+ const actualMime=recorder.mimeType||mime||'video/mp4';
+ const chunks=[];recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ recorder.onerror=()=>{$('exportStatus').textContent='Во время записи произошла ошибка.'};
+ recorder.onstop=()=>{
+  if(!chunks.length){$('exportStatus').textContent='Не удалось записать кадры видео.';return}
+  const ext=actualMime.includes('webm')?'webm':'mp4';
+  const fileName='court-play.'+ext;
+  const blob=new Blob(chunks,{type:actualMime});
+  if(navigator.canShare&&typeof File==='function'){
+   const file=new File([blob],fileName,{type:actualMime});
+   if(navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:'COURT PLAY'}).then(()=>{$('exportStatus').textContent='Видео готово ('+ext.toUpperCase()+').'}).catch(()=>{});
+    return;
+   }
+  }
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=fileName;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+  $('exportStatus').textContent='Готово. Формат файла: '+ext.toUpperCase();
+ };
+ function canvasLine(st,p){
+  const prog=Math.max(0,Math.min(1,p));
+  if(prog<=0)return;
+  const drawPoly=(pts,color,width,dash,isArrow)=>{
+   if(!pts||pts.length<2)return;
+   const lens=[0];let total=0;
+   for(let i=1;i<pts.length;i++){total+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);lens.push(total)}
+   if(!total)return;
+   const limit=total*prog;
+   ctx.save();ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';
+   if(dash)ctx.setLineDash(dash);
+   ctx.moveTo(pts[0].x,pts[0].y);
+   let tx=pts[0].x,ty=pts[0].y,px=pts[0].x,py=pts[0].y;
+   for(let i=1;i<pts.length;i++){
+    if(lens[i]<=limit){ctx.lineTo(pts[i].x,pts[i].y);px=pts[i-1].x;py=pts[i-1].y;tx=pts[i].x;ty=pts[i].y}
+    else{const u=(limit-lens[i-1])/(lens[i]-lens[i-1]||1);px=pts[i-1].x;py=pts[i-1].y;tx=px+(pts[i].x-px)*u;ty=py+(pts[i].y-py)*u;ctx.lineTo(tx,ty);break}
+   }
+   ctx.stroke();ctx.setLineDash([]);
+   if(isArrow&&Math.hypot(tx-px,ty-py)>0.01){
+    const ang=Math.atan2(ty-py,tx-px);
+    ctx.translate(tx,ty);ctx.rotate(ang);
+    ctx.beginPath();ctx.moveTo(-9,-6);ctx.lineTo(0,0);ctx.lineTo(-9,6);ctx.stroke();
+   }
+   ctx.restore();
+  };
+  const archived=st.moveLines||[],ap=new Set();
+  archived.forEach(l=>{if(l.points?.length>1){ap.add(l.from);drawPoly(l.points,'#1769aa',4,null,true)}});
+  (st.routes||[]).forEach((r,i)=>{if(i<5&&!ap.has(i)&&r?.length)drawPoly([st.players[i],...r],'#1769aa',4,null,true)});
+  (st.passes||[]).forEach(ps=>{const pts=ps.absolute&&ps.points?.length>1?ps.points:[st.players[ps.from],st.players[ps.to]];if(pts[0]&&pts[1])drawPoly(pts,'#f29a32',4,[10,8],false)});
+  (st.dribbles||[]).forEach(d=>{
+   const pts=d.absolute?d.points:[st.players[d.from],...d.points];
+   if(pts.length<2)return;
+   const lens=[0];let total=0;
+   for(let i=1;i<pts.length;i++){total+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);lens.push(total)}
+   if(!total)return;
+   const wpts=[];let seg=1;
+   for(let dist=0;dist<=total;dist+=2){
+    while(seg<lens.length-1&&lens[seg]<dist)seg++;
+    const sl=lens[seg]-lens[seg-1]||1,u=(dist-lens[seg-1])/sl;
+    const A=pts[seg-1],B=pts[seg],dx=B.x-A.x,dy=B.y-A.y,nx=-dy/sl,ny=dx/sl,off=Math.sin((dist/24)*Math.PI*2)*5.5;
+    wpts.push({x:A.x+dx*u+nx*off,y:A.y+dy*u+ny*off});
+   }
+   drawPoly(wpts,'#b98219',3,null,false);
+  });
+  (st.shots||[]).forEach(d=>{const pts=d.absolute&&d.points?.length>1?d.points:[st.players[d.from],{x:300,y:68}];drawPoly([pts[0],pts[pts.length-1]],'#e0a500',4,[2,8],false)});
+  (st.screens||[]).forEach(sc=>{
+   const pts=sc.absolute&&sc.points?.length>1?sc.points:[st.players[sc.from],st.players[sc.to]];
+   if(pts[0]&&pts[1]){
+    const g=screenGeom(pts);
+    drawPoly([g.a,{x:g.ex,y:g.ey}],'#079b78',4,null,false);
+    if(prog>=0.98)drawPoly([{x:g.w1x,y:g.w1y},{x:g.w2x,y:g.w2y}],'#079b78',4,null,false);
+   }
+  });
+ }
+ function drawFrame(stIdx,t){
+  const st=stages[stIdx];if(!st)return;
+  ctx.save();ctx.scale(1.5,1.5);
+  ctx.fillStyle='#d69a67';ctx.fillRect(7,7,586,686);ctx.strokeStyle='#fff8ee';ctx.lineWidth=3;ctx.strokeRect(7,7,586,686);
+  ctx.fillStyle='#e9b88c';ctx.fillRect(185,7,230,190);ctx.strokeRect(185,7,230,190);
+  ctx.beginPath();ctx.arc(300,197,115,0,Math.PI);ctx.stroke();ctx.beginPath();ctx.arc(300,68,13,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.arc(300,7,185,0,Math.PI);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(240,38);ctx.lineTo(360,38);ctx.moveTo(240,38);ctx.lineTo(240,49);ctx.moveTo(360,38);ctx.lineTo(360,49);ctx.stroke();
+  for(let i=0;i<stIdx;i++)canvasLine(stages[i],1);
+  const {lineT}=getPhases(st,t);
+  canvasLine(st,lineT);
+  const pos=positionsFor(st,t);
+  pos.forEach((q,i)=>{
+   if(!(st.active||[])[i])return;
+   ctx.beginPath();ctx.fillStyle=i<5?'#1769aa':'#c74343';ctx.arc(q.x,q.y,18,0,Math.PI*2);ctx.fill();
+   ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
+   ctx.fillStyle='white';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(i%5+1),q.x,q.y+1);
+  });
+  const bp=ballPositionFor(st,t,pos);
+  ctx.beginPath();ctx.fillStyle='#f29a32';ctx.arc(bp.x,bp.y,9,0,Math.PI*2);ctx.fill();
+  ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();
+  ctx.restore();
+ }
+ const stageDur=1000;
+ const totalMs=stages.length*stageDur;
+ let start=0,stopped=false;
+ recorder.start(200);
+ $('exportStatus').textContent='Записываем комбинацию…';
+ function recordFrame(ts){
+  if(stopped)return;
+  if(!start)start=ts;
+  const elapsed=ts-start;
+  const stIdx=Math.min(stages.length-1,Math.floor(elapsed/stageDur));
+  const t=Math.min(1,(elapsed-stIdx*stageDur)/stageDur);
+  drawFrame(stIdx,t);
+  if(elapsed<totalMs)requestAnimationFrame(recordFrame);
+  else{drawFrame(stages.length-1,1);stopped=true;setTimeout(()=>{recorder.stop();stream.getTracks().forEach(track=>track.stop())},250)}
+ }
+ requestAnimationFrame(recordFrame);
+};
+stages=[makeStageSnapshot()];
+const LIB_KEY='court_play_library_v1';
+function readLibrary(){try{return JSON.parse(localStorage.getItem(LIB_KEY)||'[]')}catch(e){return []}}
+function writeLibrary(items){try{localStorage.setItem(LIB_KEY,JSON.stringify(items));return true}catch(e){$('libraryStatus').textContent='Не удалось сохранить. Возможно, память браузера недоступна.';return false}}
+function renderLibrary(){const box=$('library');box.innerHTML='';const items=readLibrary();if(!items.length){box.textContent='Пока нет сохранённых комбинаций.';return}items.forEach((item,index)=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;align-items:center';const load=document.createElement('button');load.textContent='▶ '+item.name;load.style.flex='1';load.onclick=()=>{pause();const data=item.data;stages=clone(data.stages);stageIndex=0;beginStage(0);$('libraryStatus').textContent='Открыта комбинация: '+item.name;undoStack=[];$('undo').disabled=true};const del=document.createElement('button');del.textContent='Удалить';del.title='Удалить из библиотеки';del.onclick=()=>{const arr=readLibrary();arr.splice(index,1);if(writeLibrary(arr))renderLibrary()};row.append(load,del);box.appendChild(row)})}
+$('saveCombo').onclick=()=>{storeStage();const name=$('comboName').value.trim();if(!name){$('libraryStatus').textContent='Введите название комбинации.';return}storeStage();const data={stages:clone(stages)};const items=readLibrary();items.unshift({name,data,savedAt:new Date().toISOString()});if(writeLibrary(items)){$('comboName').value='';$('libraryStatus').textContent='Комбинация сохранена.';renderLibrary()}};
+renderLibrary();updateStageLabel();$('undo').disabled=true;ui();render();
+})();
+</script>
+</body></html>
